@@ -8,7 +8,7 @@ the full PR/release cycle, and plain `dotnet`/`just` commands for focused local 
 - **`package.json` is the single source of truth for the version.** The `version` field is read by
   the SDK's [Version Detection](../configuration/Version-Detection.md) logic and applied to `Version` and
   `PackageVersion` for every build and pack.
-- Current package version: read from `package.json` (`just version`; `just bump major|minor|patch` changes it).
+- Current package version: read from `package.json` (`just version`; `just bump major|minor|patch|pre|release` changes it, `--pre <id>` for a pre-release).
 
 ## Local workflow
 
