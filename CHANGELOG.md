@@ -13,6 +13,17 @@ is used only while the version is a pre-release (`-alpha`, `-beta`, `-rc`).
 This file was reconstructed from the conventional-commit history at 1.0.7, so entries before that
 release summarise what the commits recorded rather than what was written at the time.
 
+## [2.2.2] - 2026-12-04
+
+### Added
+
+- **Pre-release bumps.** `just bump` now also takes `pre` and `release`, and `--pre <id>`.
+  `just bump minor --pre rc` gives `2.0.1` → `2.1.0-rc.1`; `just bump pre` increments the pre-release
+  number (`2.1.0-rc.1` → `2.1.0-rc.2`), switches identifier with `--pre beta` (`2.1.0-beta.1`), or
+  starts a pre-release of the next patch from a release (`2.0.1` → `2.0.2-prerelease.1`); `just bump
+  release` drops the suffix (`2.1.0-rc.2` → `2.1.0`). `major`, `minor` and `patch` without `--pre`
+  behave as before.
+
 ## [2.2.1] - 2026-11-18
 
 ### Fixed
@@ -734,6 +745,8 @@ dotnet msbuild <project> -t:VerifyPurviewSkills
 - `.editorconfig` values missing test projects.
 - Source-generator resolution on pack.
 
+[2.2.2]: https://github.com/purview-dev/build-sdk/compare/v2.2.1...v2.2.2
+[2.2.1]: https://github.com/purview-dev/build-sdk/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/purview-dev/build-sdk/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/purview-dev/build-sdk/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/purview-dev/build-sdk/compare/v2.0.0...v2.0.1

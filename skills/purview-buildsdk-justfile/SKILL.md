@@ -1,6 +1,6 @@
 ---
 name: purview-buildsdk-justfile
-description: Set up or update the Justfile of a repository that uses Purview.BuildSdk - a root Justfile that imports one barrel, .build/just/index.just, over shared modules for .NET (restore, build, test, pack, ensure-tools), version display and `just bump major|minor|patch`, local Purview.Build pipeline runs (pipeline-pr, pipeline-local-release), the agent-skill recipes (skills-add, skills-install, skills-update, skills-check, skills-fix) and the skills.mts script that runs them without MSBuild, lint-check/lint-fix, vs, scrub, an optional pm-docs-site Docs group, and exported telemetry opt-outs and .NET CLI speed-ups. Use when adding a Justfile, splitting or de-duplicating one, adding a just recipe, bumping the version from just, replacing hand-written skill scripts (update-agent-skills.ts, package.json skills:* scripts) or the old dotnet msbuild skill recipes, or when a recipe runs the wrong project, runner or agents.
+description: Set up or update the Justfile of a repository that uses Purview.BuildSdk - a root Justfile that imports one barrel, .build/just/index.just, over shared modules for .NET (restore, build, test, pack, ensure-tools), version display and `just bump major|minor|patch|pre|release` (including pre-releases), local Purview.Build pipeline runs (pipeline-pr, pipeline-local-release), the agent-skill recipes (skills-add, skills-install, skills-update, skills-check, skills-fix) and the skills.mts script that runs them without MSBuild, lint-check/lint-fix, vs, scrub, an optional pm-docs-site Docs group, and exported telemetry opt-outs and .NET CLI speed-ups. Use when adding a Justfile, splitting or de-duplicating one, adding a just recipe, bumping the version from just, replacing hand-written skill scripts (update-agent-skills.ts, package.json skills:* scripts) or the old dotnet msbuild skill recipes, or when a recipe runs the wrong project, runner or agents.
 license: MIT
 metadata:
   package: Purview.BuildSdk
@@ -133,9 +133,20 @@ CI job — wins. Multithreaded MSBuild (`-mt`) is not set here: Purview.BuildSdk
 
 `just version` prints the version from `package.json`. `just bump major|minor|patch` increments that
 part and resets the parts after it — `2.0.1` → `3.0.0` / `2.1.0` / `2.0.2` — dropping any
-pre-release suffix. It rewrites only the `"version"` value, so the file keeps its formatting.
-`just bump patch --dry-run` prints the result and writes nothing. Any other part is rejected before
-anything runs. It needs Bun.
+pre-release suffix, unless `--pre <id>` starts a pre-release of the bumped version
+(`just bump minor --pre rc`: `2.0.1` → `2.1.0-rc.1`).
+
+| Command | `2.1.0-rc.1` | `2.0.1` |
+| -- | -- | -- |
+| `just bump pre` | `2.1.0-rc.2` | `2.0.2-prerelease.1` |
+| `just bump pre --pre beta` | `2.1.0-beta.1` | `2.0.2-beta.1` |
+| `just bump release` | `2.1.0` | rejected: not a pre-release |
+
+`pre` increments the pre-release number, or starts at `.1` when `--pre` names a different
+identifier; on a release it starts a pre-release of the next patch, so it still sorts after the
+current version. The identifier must not end in a number of its own (`--pre rc`, not `--pre rc.1`).
+It rewrites only the `"version"` value, so the file keeps its formatting. `just bump patch --dry-run`
+prints the result and writes nothing. Any other part is rejected before anything runs. It needs Bun.
 
 ## Adopting it, or migrating an existing Justfile
 

@@ -52,8 +52,11 @@ build and work while the build is broken. Their settings live in `.config/purvie
 
 `just version` prints the version in `package.json`, read by `just` itself. `just bump major`,
 `minor` or `patch` increments that part and resets the parts after it (`2.0.1` → `3.0.0`, `2.1.0`,
-`2.0.2`), drops any pre-release suffix, and rewrites only the `"version"` value. `--dry-run` writes
-nothing, and any other part is rejected. Afterwards it runs the `_after-bump` hook, which does nothing
+`2.0.2`) and drops any pre-release suffix, unless `--pre <id>` starts a pre-release of the bumped
+version (`just bump minor --pre rc`: `2.0.1` → `2.1.0-rc.1`). `just bump pre` moves to the next
+pre-release (`2.1.0-rc.1` → `2.1.0-rc.2`; `--pre beta` → `2.1.0-beta.1`; from a release, `2.0.1` →
+`2.0.2-prerelease.1`), and `just bump release` drops the suffix (`2.1.0-rc.2` → `2.1.0`). It rewrites
+only the `"version"` value. `--dry-run` writes nothing, and any other part is rejected. Afterwards it runs the `_after-bump` hook, which does nothing
 unless the root `Justfile` overrides it — this repository's runs `version-sync`.
 
 ## Environment

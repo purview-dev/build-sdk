@@ -286,7 +286,8 @@ Prefer `just` tasks:
 - `just skills-script-sync` / `just skills-script-check` — regenerate or check `skills.mjs` from `skills.mts`
 - `just skills-install` — restore `skills-lock.json` (`skills experimental_install`)
 - `just version` — the version in `package.json`
-- `just bump major|minor|patch` — bump it, resetting the parts after the one bumped, then `version-sync`
+- `just bump major|minor|patch|pre|release` — bump it, resetting the parts after the one bumped (`--pre <id>`
+  for a pre-release; `pre` for the next one, `release` to drop the suffix), then `version-sync`
 - `just version-sync` — rewrite the `Purview.BuildSdk` pins in the docs, `templates/global.json` and
   `.editorconfig` marker after bumping `package.json`
 - `just version-sync-check` — the same check without writing; what the pre-commit hook runs
