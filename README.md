@@ -46,7 +46,7 @@ A reusable MSBuild SDK NuGet package that delivers standardised .NET project def
     "runner": "Microsoft.Testing.Platform"
   },
   "msbuild-sdks": {
-    "Purview.BuildSdk": "2.2.2"
+    "Purview.BuildSdk": "2.3.0"
   }
 }
 ```
@@ -238,7 +238,7 @@ to a low-importance message) and only a copy that still fails after every retry 
 The bootstrapped `.editorconfig` opens with a version marker:
 
 ```editorconfig
-# Purview.BuildSdk 2.2.2 - managed file, do not edit
+# Purview.BuildSdk 2.3.0 - managed file, do not edit
 ```
 
 That line is how the SDK recognises a file **it** wrote. When the SDK version changes, a file carrying
@@ -324,8 +324,8 @@ Nothing about skills runs during a restore or a build.
 ```bash
 bun x skills add purview-dev/build-sdk   # install, the ordinary way
 just skills-add owner/repo               # the same, with the repository's runner and agents
-just skills-install                      # restore skills-lock.json
-just skills-update                       # re-add every skills-lock.json source at its latest
+just skills-install                      # re-install every source skills-lock.json records
+just skills-update                       # the same re-add, then tidy the agent directories
 just skills-check                        # only the selected agents' directories exist
 just skills-fix                          # remove the CLI's links from any other agent directory
 ```
@@ -334,7 +334,9 @@ Append `#<ref>` to a source to pin it. Settings live in the `Skills` section of
 `.config/purview-build-sdk.json`. `Agents` is empty by default, so the CLI auto-detects agents; set it
 (for example `["universal"]`) to choose, and `skills-check`/`skills-fix` then enforce that only those
 agents' skill directories exist. `Runner` defaults to `bun` (`bun x skills`) and also accepts `npx`,
-`bunx`, `pnpm`, `yarn`, `deno` or `skills`; anything else falls through to `<runner> skills@1`. See
+`bunx`, `pnpm`, `yarn`, `deno` or `skills`; anything else falls through to `<runner> skills`. The CLI
+is never pinned — `Package` defaults to `skills`, so the newest one runs — and a source that would
+install a skill inside the directory it is read from is skipped as `PRSKL0020`. See
 [Agent Skills](docs/wiki/tooling/Agent-Skills.md).
 ---
 

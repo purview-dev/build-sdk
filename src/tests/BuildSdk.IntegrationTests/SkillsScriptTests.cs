@@ -166,7 +166,10 @@ sealed class SkillsScriptTests
 
 	[Test]
 	[MethodDataSource(nameof(Runtimes))]
-	public async Task Install_WithoutASource_RestoresTheLockFile(string runtime, CancellationToken cancellationToken)
+	public async Task Install_WithoutASource_ReAddsEveryLockfileSource(
+		string runtime,
+		CancellationToken cancellationToken
+	)
 	{
 		using var root = new TempRoot();
 		GivenInstalledSkills(root);
@@ -179,8 +182,15 @@ sealed class SkillsScriptTests
 		);
 
 		await Assert.That(code).IsZero().Because(output);
-		await Assert.That(output).Contains("Agent skills: echo experimental_install");
-		await Assert.That(output).DoesNotContain(" add ");
+		// The CLI's restore reinstalls only the skills the lockfile already records, so a skill a
+		// source has gained since would never appear. Each unique source is re-added instead, at its
+		// latest, with every skill it has.
+		await Assert.That(output).Contains($"echo add \"{PurviewSource}\" --skill \"*\" -y");
+		await Assert.That(output).Contains($"echo add \"{OtherSource}\" --skill \"*\" -y");
+		await Assert.That(output).Contains("2 source(s) refreshed.");
+		// 'install' is 'add', never the CLI's restore.
+		await Assert.That(output).DoesNotContain("experimental_install");
+		await Assert.That(output).DoesNotContain("echo install");
 	}
 
 	[Test]
@@ -205,19 +215,97 @@ sealed class SkillsScriptTests
 	}
 
 	/// <summary>
+	/// A source that resolves into an agent skill directory is the installed copy, not a source: the
+	/// CLI reads the skill from the directory it writes it to, so the install path is combined with
+	/// the install root twice ('.agents/skills/&lt;skill&gt;/&lt;project&gt;/.agents/skills/&lt;skill&gt;').
+	/// </summary>
+	[Test]
+	[MethodDataSource(nameof(Runtimes))]
+	public async Task Install_SkipsASourceInsideAnAgentDirectory(string runtime, CancellationToken cancellationToken)
+	{
+		using var root = new TempRoot();
+		SkillLockFileFixtures.WriteLockFile(
+			root.Combine("skills-lock.json"),
+			("purview-alpha", ".agents/skills/purview-alpha", null)
+		);
+
+		var (code, output) = await RunAsync(
+			runtime,
+			root,
+			"install --command echo",
+			cancellationToken: cancellationToken
+		);
+
+		await Assert.That(code).IsZero().Because(output);
+		await Assert.That(output).Contains("PRSKL0020");
+		// Named, skipped, and never handed to the CLI.
+		await Assert.That(output).Contains(".agents/skills/purview-alpha");
+		await Assert.That(output).DoesNotContain("echo add");
+	}
+
+	/// <summary>
+	/// A source that contains the repository is the same mistake one level up: the CLI would search a
+	/// tree holding this repository's own folders, installed agent directories among them.
+	/// </summary>
+	[Test]
+	[MethodDataSource(nameof(Runtimes))]
+	public async Task Install_SkipsASourceThatContainsTheRepository(string runtime, CancellationToken cancellationToken)
+	{
+		using var root = new TempRoot();
+		SkillLockFileFixtures.WriteLockFile(root.Combine("skills-lock.json"), ("purview-alpha", "..", null));
+
+		var (code, output) = await RunAsync(
+			runtime,
+			root,
+			"install --command echo",
+			cancellationToken: cancellationToken
+		);
+
+		await Assert.That(code).IsZero().Because(output);
+		await Assert.That(output).Contains("PRSKL0020");
+		await Assert.That(output).DoesNotContain("echo add");
+	}
+
+	/// <summary>
+	/// The guard is about the install path, not about being outside the repository: another
+	/// repository's skills - a sibling folder - install fine, which is what a source is for.
+	/// </summary>
+	[Test]
+	[MethodDataSource(nameof(Runtimes))]
+	public async Task Install_StillReAddsASourceOutsideTheRepository(
+		string runtime,
+		CancellationToken cancellationToken
+	)
+	{
+		using var root = new TempRoot();
+		SkillLockFileFixtures.WriteLockFile(root.Combine("skills-lock.json"), ("purview-alpha", "../sibling", null));
+
+		var (code, output) = await RunAsync(
+			runtime,
+			root,
+			"install --command echo",
+			cancellationToken: cancellationToken
+		);
+
+		await Assert.That(code).IsZero().Because(output);
+		await Assert.That(output).DoesNotContain("PRSKL0020");
+		await Assert.That(output).Contains("echo add \"../sibling\" --skill \"*\" -y");
+	}
+
+	/// <summary>
 	/// Every package runner spells "run this npm package" its own way, so each must map to the launcher
 	/// verified against the real tool. A wrong mapping is a command that does not run.
 	/// </summary>
 	[Test]
-	[Arguments("npx", "npx -y skills@1")]
-	[Arguments("bunx", "bunx skills@1")]
-	[Arguments("bun", "bun x skills@1")]
-	[Arguments("pnpm", "pnpm dlx skills@1")]
-	[Arguments("yarn", "yarn dlx skills@1")]
-	[Arguments("deno", "deno run -A npm:skills@1")]
+	[Arguments("npx", "npx -y skills")]
+	[Arguments("bunx", "bunx skills")]
+	[Arguments("bun", "bun x skills")]
+	[Arguments("pnpm", "pnpm dlx skills")]
+	[Arguments("yarn", "yarn dlx skills")]
+	[Arguments("deno", "deno run -A npm:skills")]
 	[Arguments("skills", "skills")]
 	// A runner this script has never heard of still resolves, rather than being dropped.
-	[Arguments("future-runner", "future-runner skills@1")]
+	[Arguments("future-runner", "future-runner skills")]
 	public async Task Runner_DrivesTheLauncher(
 		string runner,
 		string expectedLauncher,
@@ -240,10 +328,7 @@ sealed class SkillsScriptTests
 
 	[Test]
 	[MethodDataSource(nameof(Runtimes))]
-	public async Task Runner_DefaultsToBun_AndThePackageToTheFirstMajor(
-		string runtime,
-		CancellationToken cancellationToken
-	)
+	public async Task Runner_DefaultsToBun_AndThePackageIsUnpinned(string runtime, CancellationToken cancellationToken)
 	{
 		using var root = new TempRoot();
 
@@ -256,7 +341,8 @@ sealed class SkillsScriptTests
 		);
 
 		await Assert.That(code).IsZero().Because(output);
-		await Assert.That(output).Contains($"Agent skills (dry run): bun x skills@1 add \"{PurviewSource}\"");
+		// No '@<major>' pin: the newest CLI is what runs.
+		await Assert.That(output).Contains($"Agent skills (dry run): bun x skills add \"{PurviewSource}\"");
 	}
 
 	[Test]

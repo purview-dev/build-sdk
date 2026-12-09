@@ -46,7 +46,7 @@ To add an installed skill:
 just skills-add purview-dev/engineering-playbook      # append '#<ref>' to pin it
 ```
 
-Everything the CLI writes is gitignored, because it is all reproducible from the committed `skills-lock.json` with `npx skills experimental_install`. Only `.agents/skills/*` is ignored by name, not the whole of `.agents/`, because `.agents/agents/` and `.agents/prompts/` are authored content.
+Everything the CLI writes is gitignored, because it is all reproducible from the committed `skills-lock.json` with `npx skills install` or `just skills-update`. Only `.agents/skills/*` is ignored by name, not the whole of `.agents/`, because `.agents/agents/` and `.agents/prompts/` are authored content.
 
 One entry under `.agents/skills/` is **tracked**: `purview-buildsdk-settings-docs-sync`, a repository-local skill. It is guidance about working *in this repository*, so it must not ship to a consumer and cannot live under `skills/`, and `.agents/skills/` is the one location an agent reads natively here. `.gitignore` un-ignores it by name; `RepositorySkillsSelfTests.InstalledSkillsAreNotTracked` still fails if any skill the CLI *installed* — anything recorded in `skills-lock.json` — is tracked.
 
@@ -122,8 +122,8 @@ It is **not MSBuild**. The `skills-*` recipes in the `purview-buildsdk-justfile`
 
 ```bash
 just skills-add owner/repo     # skills add "owner/repo" --skill "*"
-just skills-install            # skills experimental_install
-just skills-update             # skills add "<source>" --skill "*", once per lockfile source; then fix
+just skills-install            # skills add "<source>" --skill "*", once per lockfile source
+just skills-update             # the same re-add; then fix
 just skills-check              # only the selected agents' directories exist
 just skills-fix                # remove the CLI's links from any other agent directory
 ```
@@ -138,19 +138,21 @@ The recipes pick the runtime in a small `sh` function: Bun with `skills.mts`, th
 
 ### Settings
 
-`.config/purview-build-sdk.json`, section `Skills`: `Agents`, `Runner`, `RunnerCandidates`, `Package`, `Command`, `LockFile`, `DryRun`, `AgentDirectories`. Highest first: a command-line option (`--agents`, `--runner`, `--package`, `--command`, `--lock-file`, `--dry-run`), a `PURVIEW_SKILLS_*` environment variable, the file, the default. Invalid JSON or a wrong type is `PRSKL0018`; an unknown key is `PRSKL0019` (warning). The PascalCase keys match `.config/purview-build.json`.
+`.config/purview-build-sdk.json`, section `Skills`: `Agents`, `Runner`, `RunnerCandidates`, `Package`, `Command`, `LockFile`, `DryRun`, `AgentDirectories`. Highest first: a command-line option (`--agents`, `--runner`, `--package`, `--command`, `--lock-file`, `--dry-run`), a `PURVIEW_SKILLS_*` environment variable, the file, the default. Invalid JSON or a wrong type is `PRSKL0018`; an unknown key is `PRSKL0019` (warning); a source that would install a skill inside the directory it is read from is `PRSKL0020` (warning). The PascalCase keys match `.config/purview-build.json`.
 
-`Agents` is **empty by default**, which passes no `--agent` at all, so the CLI auto-detects agents. Set, it becomes one `--agent` per name — the CLI's `--agent` does not split a comma-separated value. A restore (`experimental_install`) is passed no agent flag.
+`Agents` is **empty by default**, which passes no `--agent` at all, so the CLI auto-detects agents. Set, it becomes one `--agent` per name — the CLI's `--agent` does not split a comma-separated value — and every command that installs passes them, `install` included.
 
 ### Package runners and the repository root
 
-**Any package runner, defaulting to bun.** The `launchers` table in `skills.mts` carries one version-pinned launcher per runner (`bun x`, `npx -y`, `bunx`, `pnpm dlx`, `yarn dlx` (Yarn 2+), `deno run -A npm:`), each verified against the real tool. A runner with no entry falls through to `<runner> <package>`. `PATH` is probed directly for `skills`, then `Runner`, then `RunnerCandidates`, honouring `PATHEXT` on Windows — no version-check process, nothing to hang on. The runner actually found wins. Nothing found is `PRSKL0004`; `Command` overrides the launcher and skips detection. A dry run with no runner prints the configured runner's launcher. Every command is printed (`Agent skills: <command>`) before it runs, which is what the tests assert on.
+**Any package runner, defaulting to bun, and the CLI's latest.** The `launchers` table in `skills.mts` carries one launcher per runner (`bun x`, `npx -y`, `bunx`, `pnpm dlx`, `yarn dlx` (Yarn 2+), `deno run -A npm:`), each verified against the real tool. A runner with no entry falls through to `<runner> <package>`. `PATH` is probed directly for `skills`, then `Runner`, then `RunnerCandidates`, honouring `PATHEXT` on Windows — no version-check process, nothing to hang on. The runner actually found wins. Nothing found is `PRSKL0004`; `Command` overrides the launcher and skips detection. A dry run with no runner prints the configured runner's launcher. Every command is printed (`Agent skills: <command>`) before it runs, which is what the tests assert on. `Package` defaults to `skills`, **unpinned** so the newest CLI runs; set it to a version — `skills@1` — to hold the CLI where it is.
 
 **Always the repository root.** The recipes pass `--root` as the directory holding the root `Justfile`; run by hand, the script uses the nearest ancestor holding `.git`, else the current directory. Every CLI command runs with that as its working directory.
 
-### Update, check and fix
+### Install, update, check and fix
 
-`update` re-adds each unique lockfile source once, at its latest with `--skill "*"`, and **that is the whole update — `skills update` is never run**. `skills add` reinstalls every skill it selects (verified in the CLI source, skills 1.7.6: `installSkillForAgent` cleans each skill's folder and copies it again), so one re-add both refreshes the installed skills and adds any the source has gained. The lockfile's recorded names are deliberately not reused, which would leave out anything new. Every source is attempted and each failure named (`PRSKL0008`); `--dry-run` prints and runs nothing.
+`install` and `update` **both re-add**: each unique lockfile source once, at its latest with `--skill "*"`, and **that is the whole update — the CLI's restore (`skills install`, formerly `experimental_install`) and `skills update` are never run**. A restore would reinstall only the skills the lockfile already records, so a skill a source has *gained* would never appear. `skills add` reinstalls every skill it selects (verified in the CLI source, skills 1.7.6: `installSkillForAgent` cleans each skill's folder and copies it again), so one re-add both refreshes the installed skills and adds any the source has gained. The lockfile's recorded names are deliberately not reused, which would leave out anything new. `update` then runs `fix`; `install` does not. Every source is attempted and each failure named (`PRSKL0008`); `--dry-run` prints and runs nothing.
+
+A *path-like* source that resolves into one of the agent directories, or that contains the repository root, is named and skipped (`PRSKL0020`, a warning) rather than installed: the CLI derives everything from its working directory and writes each skill to `<root>/<agent directory>/<skill>`, so such a source makes it read a skill from the directory it writes that skill to — `.agents/skills/<skill>/<project>/.agents/skills/<skill>`, the install path combined with the install root twice. Nothing installed under `.agents/skills/` can trigger it; a sibling repository's folder still installs normally.
 
 `check`/`fix` do nothing unless agents are selected. Then the only agent skill directories allowed are those agents', per the `defaultAgentDirectories` table in `skills.mts` (copied from the CLI's agent table — extend it, or let a repository add to it through `AgentDirectories`), plus `.agents/skills`, the canonical store. The authored `skills/` folder is protected even though openclaw installs there. Fix deletes links only (never their targets) and folders left empty; a real file is kept and reported as `PRSKL0015`. The CLI writes copies, not links, for some agent selections, so those are kept too.
 
@@ -284,7 +286,7 @@ Prefer `just` tasks:
 - `just skills-update` — re-add every `skills-lock.json` source, then `skills-fix`
 - `just skills-check` / `just skills-fix` — enforce the `Skills.Agents` layout from `.config/purview-build-sdk.json`
 - `just skills-script-sync` / `just skills-script-check` — regenerate or check `skills.mjs` from `skills.mts`
-- `just skills-install` — restore `skills-lock.json` (`skills experimental_install`)
+- `just skills-install` — re-install each `skills-lock.json` source (`skills add "<source>" --skill "*"`)
 - `just version` — the version in `package.json`
 - `just bump major|minor|patch|pre|release` — bump it, resetting the parts after the one bumped (`--pre <id>`
   for a pre-release; `pre` for the next one, `release` to drop the suffix), then `version-sync`

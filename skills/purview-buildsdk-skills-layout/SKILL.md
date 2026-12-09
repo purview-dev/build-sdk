@@ -17,7 +17,8 @@ Two folders, two purposes:
 | `.agents/skills/<name>/SKILL.md` | the skills CLI's **local install**, written by `npx skills add` / `just skills-install` | no: gitignored, never committed |
 
 `skills-lock.json` is the record on the second row: it *is* committed, so a fresh clone reproduces
-the install with `just skills-install` (or `npx -y skills@1 experimental_install`).
+the install with `just skills-install` (or `npx -y skills install`, the CLI's own restore from the
+lock).
 
 ## Why the arrangement matters
 
@@ -54,7 +55,7 @@ Commit `skills-lock.json` with the change; it is the only part of the install th
 ```bash
 git ls-files .agents/skills                        # must print nothing
 git check-ignore -v .agents/skills/x .claude/x     # must match both rules
-npx -y skills@1 experimental_install               # restores the install from the lockfile
+npx -y skills install                             # restores the install from the lockfile
 ```
 
 A repository should hold the line with a test rather than a convention: this repository's
