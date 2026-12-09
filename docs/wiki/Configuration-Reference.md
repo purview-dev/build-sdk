@@ -300,7 +300,7 @@ Override one by setting it before the `Sdk.props` import. See [Project Type Dete
 | `IsWebProject` | *(detected from the project)* | Marks a project with web behaviour (a web SDK project or an API host). |
 | `IsWebSdkProject` | *(detected from the project)* | `true` when the project SDK is `Microsoft.NET.Sdk.Web`. |
 | `IsWorkerSdkProject` | *(detected from the project)* | `true` when the project SDK is `Microsoft.NET.Sdk.Worker`. |
-| `IsAspireHostProject` | *(detected from the project)* | `true` when the project SDK starts with `Aspire.Sdk.Host` or `Aspire.AppHost.Sdk`, or the project file references `Aspire.Hosting.AppHost` (Aspire 17+). |
+| `IsAspireHostProject` | *(detected from the project)* | `true` when the project file references `Aspire.Hosting.AppHost` (Aspire 17+). The `Aspire.Sdk.Host` / `Aspire.AppHost.Sdk` project SDK of Aspire 9/13 is not detected: Aspire 13 is out of support, and `PRASP0001` reports a project still on it. |
 | `IsBlazorWebAssemblyProject` | *(detected from the project)* | `true` when the project SDK is `Microsoft.NET.Sdk.BlazorWebAssembly`. |
 | `IsRazorClassLibraryProject` | *(detected from the project)* | `true` when the project SDK is `Microsoft.NET.Sdk.Razor`. |
 | `IsBlazorHostProject` | *(detected from the project)* | `true` for a web SDK project that references a Blazor WebAssembly client. Says nothing about whether the host is a BFF. |
@@ -312,6 +312,40 @@ Override one by setting it before the `Sdk.props` import. See [Project Type Dete
 | `IsSharedTestingProject` | *(detected from the project name)* | `true` for a shared testing helper project (`SharedTestingFramework`, ...). |
 | `TestingType` | *(detected from the project name)* | Test category taken from a test project's name suffix (`Unit`, `Integration`, `E2E`, ...). |
 | `TargetProjectName` | *(detected from the project name)* | For a test project, the project under test, inferred from the test project's name. |
+
+## Aspire AppHosts
+
+An Aspire AppHost is `Microsoft.NET.Sdk` plus an `Aspire.Hosting.AppHost` package reference — the form
+Aspire 17 introduced, and the only one this SDK recognises. The `Aspire.Sdk.Host` / `Aspire.AppHost.Sdk`
+project SDK the 9/13 line used is gone, and Aspire 13 is out of support.
+
+The package's own `IsAspireHost` is evaluated *after* this SDK — NuGet package props follow
+`Directory.Build.props` — so the project file is scanned for the reference while `Sdk.props` is
+evaluated. A reference declared only in a shared props file cannot be seen there; set
+`IsAspireHostProject=true` before the `Sdk.props` import, or declare the reference in the project file
+itself, and `PRASP0003` says so at build time when the package disagrees.
+
+A detected AppHost gets `OutputType=Exe` when nothing else set one, and the `CA1515` exemption for the
+nested public options classes a host binds (recorded as policy-injected, so `PRSGD0008` does not read it
+as a hand-authored `NoWarn`).
+
+| Property | Default | Description |
+| -- | -- | -- |
+| `DisablePurviewAspireHostValidation` | *(unset, which is treated as false)* | Turns off `PRASP0001`, `PRASP0002` and `PRASP0003`. |
+
+| Code | Reported |
+| -- | -- |
+| `PRASP0001` | A project still using the `Aspire.Sdk.Host` / `Aspire.AppHost.Sdk` project SDK. It is no longer detected as an AppHost, so the host defaults do not apply to it. |
+| `PRASP0002` | An AppHost on an Aspire version below `17.0.0`, taken from the package's own `AspireHostingSDKVersion`. |
+| `PRASP0003` | An AppHost that references `Aspire.Hosting.AppHost` but was not detected while `Sdk.props` was evaluated, so the host defaults did not apply. |
+
+All three are warnings. Silence a code with `MSBuildWarningsAsMessages`, or turn the group off with
+`DisablePurviewAspireHostValidation=true`.
+
+A C# AppHost on Aspire 17 also needs the **Aspire CLI at the same version**: `ASPIRE013` makes it a hard
+build requirement (it cannot be suppressed). Pin it in `.config/dotnet-tools.json` — the starter template
+does, at the same version as `AspireVersion` — and restore it with `dotnet tool restore` or
+`just ensure-tools`.
 
 ## Roslyn components and analyzers
 
@@ -407,7 +441,7 @@ property that is not in this list.
 | `IsWebProject` | Marker used in SDK web-project behaviour. |
 | `IsWebSdkProject` | True when `SdkProjectName` is `Microsoft.NET.Sdk.Web`. |
 | `IsWorkerSdkProject` | True when `SdkProjectName` is `Microsoft.NET.Sdk.Worker`. |
-| `IsAspireHostProject` | True when SDK starts with `Aspire.Sdk.Host` or `Aspire.AppHost.Sdk`, or the project references `Aspire.Hosting.AppHost`. |
+| `IsAspireHostProject` | True when the project references `Aspire.Hosting.AppHost` (Aspire 17+). The Aspire 9/13 project SDK is not detected. |
 | `IsBlazorWebAssemblyProject` | True when `SdkProjectName` is `Microsoft.NET.Sdk.BlazorWebAssembly`. |
 | `IsRazorClassLibraryProject` | True when `SdkProjectName` is `Microsoft.NET.Sdk.Razor`. |
 | `IsBlazorHostProject` | True for a web SDK project that references a Blazor WebAssembly client. |

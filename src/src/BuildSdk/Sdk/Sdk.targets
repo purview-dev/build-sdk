@@ -2478,6 +2478,63 @@
 	</Target>
 
 	<!-- =====================================================================
+	     ASPIRE APPHOST VALIDATION (PRASP0001 / PRASP0002 / PRASP0003)
+
+	     Aspire 13 is out of support and Aspire 17 is the line this SDK
+	     targets: an AppHost is Microsoft.NET.Sdk plus an
+	     Aspire.Hosting.AppHost PackageReference, which is also what makes it
+	     detectable while Sdk.props is evaluated. Three ways a project can sit
+	     outside that are worth a word rather than silence:
+
+	       * PRASP0001 - the project still uses the Aspire 9/13 project SDK
+	         (Aspire.Sdk.Host or Aspire.AppHost.Sdk). It is no longer detected
+	         as an AppHost, so the host defaults do not apply to it.
+	       * PRASP0002 - the package's own AspireHostingSDKVersion says the
+	         AppHost is on an Aspire line below the supported floor.
+	       * PRASP0003 - the Aspire.Hosting.AppHost package set IsAspireHost,
+	         but the props-time scan could not see the reference (it lives in
+	         a shared props file), so the host defaults did not apply either.
+
+	     All three are warnings: a repository migrating its AppHosts is told
+	     once per project, and either turns the group off with
+	     DisablePurviewAspireHostValidation=true or silences the codes through
+	     MSBuildWarningsAsMessages.
+	     ===================================================================== -->
+	<Target
+		Name="PurviewValidateAspireHost"
+		BeforeTargets="PrepareForBuild"
+		Label="Validates that an Aspire AppHost is on a supported line and was detected as one."
+		Condition="'$(IsCSharpProject)' == 'true' AND '$(DisablePurviewAspireHostValidation)' != 'true'"
+	>
+		<PropertyGroup>
+			<_PurviewMinimumAspireVersion>17.0.0</_PurviewMinimumAspireVersion>
+			<!-- VersionLessThan throws on a version it cannot parse, and a pre-release pin is a real
+			     shape during a migration, so the comparison is only attempted for a numeric version. -->
+			<_PurviewAspireVersionIsNumeric
+				Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(AspireHostingSDKVersion)', `^\d+(\.\d+){1,2}$`))"
+				>true</_PurviewAspireVersionIsNumeric>
+		</PropertyGroup>
+		<Warning
+			Code="PRASP0001"
+			File="$(MSBuildProjectFile)"
+			Text="'$(MSBuildProjectName)' uses the Aspire.Sdk.Host / Aspire.AppHost.Sdk project SDK, which Aspire 17 replaced and this SDK no longer detects. Move it to Microsoft.NET.Sdk with an Aspire.Hosting.AppHost PackageReference of Aspire 17 or later so the project is recognised as an AppHost - the host defaults (Exe, the CA1515 exemption, the shared-reference metadata) come from that, and Aspire 13 is out of support."
+			Condition="'$(_PurviewProjectUsesLegacyAspireSdk)' == 'true'"
+		/>
+		<Warning
+			Code="PRASP0002"
+			File="$(MSBuildProjectFile)"
+			Text="'$(MSBuildProjectName)' is an Aspire AppHost on Aspire $(AspireHostingSDKVersion), which is out of support. Raise the Aspire.Hosting.AppHost package to $(_PurviewMinimumAspireVersion) or later."
+			Condition="'$(_PurviewAspireVersionIsNumeric)' == 'true' AND $([MSBuild]::VersionLessThan('$(AspireHostingSDKVersion)', '$(_PurviewMinimumAspireVersion)'))"
+		/>
+		<Warning
+			Code="PRASP0003"
+			File="$(MSBuildProjectFile)"
+			Text="'$(MSBuildProjectName)' references Aspire.Hosting.AppHost, so the package set IsAspireHost=true, but IsAspireHostProject was not set while this SDK was evaluated: the reference is not in the project file, or it is conditioned. The AppHost defaults (Exe, the CA1515 exemption, the shared-reference metadata) did not apply. Set IsAspireHostProject=true before the Sdk.props import, or declare the reference in the project file itself."
+			Condition="'$(IsAspireHost)' == 'true' AND '$(IsAspireHostProject)' != 'true' AND '$(_PurviewProjectUsesLegacyAspireSdk)' != 'true'"
+		/>
+	</Target>
+
+	<!-- =====================================================================
 	     UNCONDITIONAL PROJECT DECLARATION VALIDATION
 
 	     This SDK is imported before the project body is evaluated, so a handful of properties have to be

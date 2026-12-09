@@ -31,15 +31,18 @@ sealed class AccessibilityPolicyExemptionTests
 	{
 		var content = $"""
 			<Project>
+				<PropertyGroup>
+					<!-- The documented opt-in: a project whose Aspire.Hosting.AppHost reference a
+					     scan cannot see (here, because a test cannot declare a real package
+					     reference without restoring it) says so before the import. -->
+					<IsAspireHostProject>true</IsAspireHostProject>
+				</PropertyGroup>
 				<Import Project="{SdkPaths.SdkDirectory}/Sdk.props" />
 				<PropertyGroup>
 					<NamespacePrefix>Test</NamespacePrefix>
 					<DisableNamespacePrefixCheck>true</DisableNamespacePrefixCheck>
 					<TargetFramework>net10.0</TargetFramework>
 				</PropertyGroup>
-				<!--
-				  <Project Sdk="Aspire.Sdk.Host" />
-				-->
 			</Project>
 			""";
 

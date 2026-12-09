@@ -307,20 +307,34 @@
 			Condition="'$(IsBlazorWebAssemblyProject)' == 'true' AND '$(DisablePurviewBlazorWebAssemblyDefaults)' != 'true'"
 			>false</IsContainerProject>
 		<!--
-			Aspire 17 moved AppHosts off the Aspire.AppHost.Sdk MSBuild SDK: a C# AppHost is now
-			Microsoft.NET.Sdk plus an Aspire.Hosting.AppHost PackageReference. The package sets
-			IsAspireHost, but this SDK is imported from Directory.Build.props, and Microsoft.Common.props
-			imports that *before* the NuGet package props, so IsAspireHost does not exist yet. Read the
-			reference from the project text instead, through the comment-stripped text the other scans
-			share. A reference declared only in a shared props file cannot be seen here; set
-			IsAspireHostProject=true explicitly in that case.
+			Aspire 17 replaced the AppHost MSBuild SDK: a C# AppHost is now Microsoft.NET.Sdk plus an
+			Aspire.Hosting.AppHost PackageReference. The package sets IsAspireHost, but this SDK is
+			imported from Directory.Build.props, and Microsoft.Common.props imports that *before* the
+			NuGet package props, so IsAspireHost does not exist yet. Read the reference from the project
+			text instead, through the comment-stripped text the other scans share. A reference declared
+			only in a shared props file cannot be seen here; set IsAspireHostProject=true explicitly in
+			that case, and PurviewValidateAspireHost in Sdk.targets reports the mismatch when the
+			package's own IsAspireHost disagrees at build time.
+
+			The Aspire 9/13 form - an Aspire.Sdk.Host or Aspire.AppHost.Sdk Sdk attribute - is *not*
+			detected. Aspire 13 is out of support, so the SDK no longer adapts to it; PurviewValidateAspireHost
+			reports it (PRASP0001) rather than letting an AppHost left on that form lose the host defaults
+			without a word.
 		-->
 		<_PurviewProjectReferencesAspireAppHost
 			Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(_PurviewProjectText), `(?is)&lt;PackageReference\b[^&gt;]*\bInclude\s*=\s*[&quot;']Aspire\.Hosting\.AppHost[&quot;'][^&gt;]*&gt;`))"
 			>true</_PurviewProjectReferencesAspireAppHost>
+		<!--
+			Matched against the comment-stripped text on purpose: the Sdk scan above deliberately keeps a
+			commented Sdk attribute as a classification marker, and a legacy Aspire SDK name left in a
+			comment declares a project *type* for a test - it is not an AppHost to migrate.
+		-->
+		<_PurviewProjectUsesLegacyAspireSdk
+			Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(_PurviewProjectText), `(?is)Sdk\s*=\s*[&quot;'][^&quot;']*Aspire\.(?:AppHost\.Sdk|Sdk\.Host)`))"
+			>true</_PurviewProjectUsesLegacyAspireSdk>
 		<IsAspireHostProject
-			Label="Detect Aspire AppHost projects: the legacy SDK attribute, or the Aspire 17+ Aspire.Hosting.AppHost package reference"
-			Condition="$([System.String]::Copy('$(SdkProjectName)').StartsWith('Aspire.Sdk.Host')) == 'True' OR $([System.String]::Copy('$(SdkProjectName)').StartsWith('Aspire.AppHost.Sdk')) == 'True' OR '$(_PurviewProjectReferencesAspireAppHost)' == 'true'"
+			Label="Detect Aspire AppHost projects: the Aspire 17+ Aspire.Hosting.AppHost package reference"
+			Condition="'$(_PurviewProjectReferencesAspireAppHost)' == 'true'"
 			>true</IsAspireHostProject>
 		<IsCLIProject
 			Condition="$([System.String]::Copy('$(MSBuildProjectName)').EndsWith('CLI')) == 'True' OR $([System.String]::Copy('$(MSBuildProjectName)').EndsWith('Console')) == 'True' OR $([System.String]::Copy('$(MSBuildProjectName)').EndsWith('CommandLine')) == 'True' OR $([System.String]::Copy('$(MSBuildProjectName)').EndsWith('QuickStart')) == 'True' OR $([System.String]::Copy('$(MSBuildProjectName)').EndsWith('QuickStarts')) == 'True'"
@@ -506,7 +520,7 @@
 			<Description>True when SdkProjectName is Microsoft.NET.Sdk.Worker.</Description>
 		</CompilerVisibleProperty>
 		<CompilerVisibleProperty Include="IsAspireHostProject">
-			<Description>True for an Aspire AppHost: the project SDK starts with Aspire.Sdk.Host or Aspire.AppHost.Sdk, or the project references Aspire.Hosting.AppHost (Aspire 17+).</Description>
+			<Description>True for an Aspire AppHost: the project file references the Aspire.Hosting.AppHost package, which is how Aspire 17 and later declare one. The Aspire 9/13 Sdk attribute form is not detected.</Description>
 		</CompilerVisibleProperty>
 		<CompilerVisibleProperty Include="IsBlazorWebAssemblyProject">
 			<Description>True when SdkProjectName is Microsoft.NET.Sdk.BlazorWebAssembly.</Description>

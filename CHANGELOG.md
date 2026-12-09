@@ -13,6 +13,31 @@ is used only while the version is a pre-release (`-alpha`, `-beta`, `-rc`).
 This file was reconstructed from the conventional-commit history at 1.0.7, so entries before that
 release summarise what the commits recorded rather than what was written at the time.
 
+## [2.4.0] - 2026-12-09
+
+### Changed (breaking)
+
+- **Aspire 13 support is gone.** `IsAspireHostProject` is detected from the `Aspire.Hosting.AppHost`
+  package reference alone, which is how Aspire 17 declares an AppHost. The `Aspire.Sdk.Host` /
+  `Aspire.AppHost.Sdk` project SDK of Aspire 9/13 is no longer detected, so a project still using it
+  does not get the AppHost defaults: `OutputType=Exe`, the `CA1515` exemption for nested public options
+  classes, and `IsAspireProjectResource=false` on the automatic `Shared` reference. `PRASP0001` names
+  it instead. Move the project to `Microsoft.NET.Sdk` with an `Aspire.Hosting.AppHost`
+  `PackageReference` of Aspire 17 or later.
+
+### Added
+
+- **`PRASP0002` and `PRASP0003`, with `DisablePurviewAspireHostValidation` to turn the group off.**
+  `PRASP0002` reports an AppHost on an Aspire version below `17.0.0`, read from the package's own
+  `AspireHostingSDKVersion`; `PRASP0003` reports an AppHost that references `Aspire.Hosting.AppHost` but
+  was not detected while `Sdk.props` was evaluated - the reference is in a shared props file, or it is
+  conditioned - so the AppHost defaults never applied. All three are warnings, silenceable with
+  `MSBuildWarningsAsMessages`.
+- **The starter template is Aspire 17.** `AspireVersion` is `17.0.1`, and the package set now includes
+  `Aspire.Hosting.AppHost` and `Aspire.Hosting.Dotnet`, which an Aspire 17 AppHost needs and the 9/13
+  project SDK used to add implicitly. `.config/dotnet-tools.json` pins the Aspire CLI at the same
+  version, because `ASPIRE013` makes the CLI a hard build requirement for a C# AppHost.
+
 ## [2.3.0] - 2026-12-09
 
 ### Changed (breaking)

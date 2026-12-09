@@ -61,6 +61,18 @@ they target `netstandard2.0`; selecting a set on one is reported as `PurviewTarg
 | `PurviewServerSharedReferenceCheckAsError` | `false` | Makes `PRSHR0001`/`PRSHR0002` errors |
 | `DisablePurviewServerSharedReferenceCheck` | `false` | Turns `PRSHR0001`/`PRSHR0002` off |
 
+## Aspire AppHosts
+
+| Property | Default | Behaviour |
+| -- | -- | -- |
+| `IsAspireHostProject` | *(detected from the project file)* | `true` when the project references `Aspire.Hosting.AppHost` (Aspire 17). Set it before the `Sdk.props` import for an AppHost whose reference the scan cannot see |
+| `DisablePurviewAspireHostValidation` | `false` | Turns off `PRASP0001`/`PRASP0002`/`PRASP0003`: an AppHost still on the Aspire 9/13 project SDK, one below `17.0.0`, or one the props-time scan could not see |
+
+An AppHost is `Microsoft.NET.Sdk` plus an `Aspire.Hosting.AppHost` package reference: the 9/13 project SDK
+is not detected at all, because Aspire 13 is out of support. A C# AppHost also needs the Aspire CLI at the
+same version — `ASPIRE013` makes it a hard build requirement — which the starter template pins in
+`.config/dotnet-tools.json`.
+
 ## Testing
 
 | Property | Default | Behaviour |
@@ -206,7 +218,7 @@ table in the [Configuration Reference](https://github.com/purview-dev/build-sdk/
 - `MemorySafetyRules`, `PurviewRuntimeAsync`, `PurviewMultiThreadedBuild`
 - `TestingType`, `TargetProjectName`
 - `IsContainerProject`, `IsSdkProject`, `SdkProjectName`, `IsWebProject`, `IsWebSdkProject`,
-  `IsWorkerSdkProject`, `IsAspireHostProject`, `IsCLIProject`
+  `IsWorkerSdkProject`, `IsAspireHostProject`, `IsCLIProject`, `DisablePurviewAspireHostValidation`
 - `IsBlazorWebAssemblyProject`, `IsRazorClassLibraryProject`, `IsBlazorHostProject`, `IsBffProject`
 - `PurviewBrowserSafe`, `PurviewBrowserSafeWarningsAsErrors`, `DisablePurviewBrowserSafeReferenceCheck`,
   `PurviewBrowserSafeReferenceCheckAsError`, `DisablePurviewBlazorWebAssemblyDefaults`,

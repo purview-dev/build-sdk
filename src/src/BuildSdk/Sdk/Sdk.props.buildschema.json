@@ -137,8 +137,12 @@
 			"type": "bool",
 			"defaultValue": "false"
 		},
+		"DisablePurviewAspireHostValidation": {
+			"description": "Turns off PRASP0001/PRASP0002/PRASP0003, which report an AppHost left on the unsupported Aspire 9/13 Sdk attribute form, an AppHost on an Aspire line below 17, and an AppHost the props-time scan could not see. No default: unset, which is treated as false.",
+			"type": "bool"
+		},
 		"IsAspireHostProject": {
-			"description": "True for an Aspire AppHost: the project SDK starts with Aspire.Sdk.Host or Aspire.AppHost.Sdk, or the project file references Aspire.Hosting.AppHost (Aspire 17+). A reference declared only in a shared props file is not detected; set it before the `Sdk.props` import to opt in. No default: detected from the project.",
+			"description": "True for an Aspire AppHost: the project file references the Aspire.Hosting.AppHost package, which is how Aspire 17 and later declare one. The Aspire 9/13 Sdk attribute form (Aspire.Sdk.Host, Aspire.AppHost.Sdk) is not detected, because Aspire 13 is out of support - PRASP0001 reports a project still on it. A reference declared only in a shared props file is not detected; set it before the `Sdk.props` import to opt in. No default: detected from the project.",
 			"type": "bool"
 		},
 		"IsBffProject": {

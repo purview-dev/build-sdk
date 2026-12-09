@@ -46,7 +46,7 @@ A reusable MSBuild SDK NuGet package that delivers standardised .NET project def
     "runner": "Microsoft.Testing.Platform"
   },
   "msbuild-sdks": {
-    "Purview.BuildSdk": "2.3.0"
+    "Purview.BuildSdk": "2.4.0"
   }
 }
 ```
@@ -238,7 +238,7 @@ to a low-importance message) and only a copy that still fails after every retry 
 The bootstrapped `.editorconfig` opens with a version marker:
 
 ```editorconfig
-# Purview.BuildSdk 2.3.0 - managed file, do not edit
+# Purview.BuildSdk 2.4.0 - managed file, do not edit
 ```
 
 That line is how the SDK recognises a file **it** wrote. When the SDK version changes, a file carrying
@@ -541,7 +541,7 @@ import (or, where noted, in the project).
 | `IsWebProject` | *(detected from the project)* | Marks a project with web behaviour (a web SDK project or an API host). |
 | `IsWebSdkProject` | *(detected from the project)* | `true` when the project SDK is `Microsoft.NET.Sdk.Web`. |
 | `IsWorkerSdkProject` | *(detected from the project)* | `true` when the project SDK is `Microsoft.NET.Sdk.Worker`. |
-| `IsAspireHostProject` | *(detected from the project)* | `true` when the project SDK starts with `Aspire.Sdk.Host` or `Aspire.AppHost.Sdk`, or the project file references `Aspire.Hosting.AppHost` (Aspire 17+). |
+| `IsAspireHostProject` | *(detected from the project)* | `true` when the project file references `Aspire.Hosting.AppHost` (Aspire 17+). The `Aspire.Sdk.Host` / `Aspire.AppHost.Sdk` project SDK of Aspire 9/13 is not detected: Aspire 13 is out of support, and `PRASP0001` reports a project still on it. |
 | `IsBlazorWebAssemblyProject` | *(detected from the project)* | `true` when the project SDK is `Microsoft.NET.Sdk.BlazorWebAssembly`. |
 | `IsRazorClassLibraryProject` | *(detected from the project)* | `true` when the project SDK is `Microsoft.NET.Sdk.Razor`. |
 | `IsBlazorHostProject` | *(detected from the project)* | `true` for a web SDK project that references a Blazor WebAssembly client. Says nothing about whether the host is a BFF. |
@@ -553,6 +553,32 @@ import (or, where noted, in the project).
 | `IsSharedTestingProject` | *(detected from the project name)* | `true` for a shared testing helper project (`SharedTestingFramework`, ...). |
 | `TestingType` | *(detected from the project name)* | Test category taken from a test project's name suffix (`Unit`, `Integration`, `E2E`, ...). |
 | `TargetProjectName` | *(detected from the project name)* | For a test project, the project under test, inferred from the test project's name. |
+
+### Aspire AppHosts
+
+An Aspire AppHost is `Microsoft.NET.Sdk` plus an `Aspire.Hosting.AppHost` package reference — the form
+Aspire 17 introduced, and the only one this SDK recognises. The `Aspire.Sdk.Host` / `Aspire.AppHost.Sdk`
+project SDK the 9/13 line used is gone, and Aspire 13 is out of support. The package's own `IsAspireHost`
+is evaluated *after* this SDK (NuGet package props follow `Directory.Build.props`), so the project file
+is scanned for the reference instead; a reference declared only in a shared props file is not seen, which
+`PRASP0003` reports at build time.
+
+A detected AppHost gets `OutputType=Exe` when nothing else set one, and the `CA1515` exemption for the
+nested public options classes a host binds.
+
+| Property | Default | Description |
+| -- | -- | -- |
+| `DisablePurviewAspireHostValidation` | *(unset, which is treated as false)* | Turns off `PRASP0001`, `PRASP0002` and `PRASP0003`. |
+
+`PRASP0001` reports a project still using the `Aspire.Sdk.Host` / `Aspire.AppHost.Sdk` project SDK, which
+is no longer detected as an AppHost; `PRASP0002` reports an AppHost on an Aspire version below `17.0.0`,
+taken from the package's own `AspireHostingSDKVersion`; `PRASP0003` reports an AppHost the `Sdk.props`
+scan could not see, so the host defaults did not apply. All three are warnings — silence them with
+`MSBuildWarningsAsMessages`, or turn the group off.
+
+A C# AppHost on Aspire 17 also needs the **Aspire CLI at the same version**: `ASPIRE013` makes it a hard
+build requirement. Pin it in `.config/dotnet-tools.json` (the starter template does) and restore it with
+`dotnet tool restore` or `just ensure-tools`.
 
 ### Blazor WebAssembly and browser-safe libraries
 
@@ -644,7 +670,7 @@ Read the exported property rather than re-deriving SDK behaviour — it is the S
 | `IsWebProject` | Marker used in SDK web-project behaviour. |
 | `IsWebSdkProject` | True when `SdkProjectName` is `Microsoft.NET.Sdk.Web`. |
 | `IsWorkerSdkProject` | True when `SdkProjectName` is `Microsoft.NET.Sdk.Worker`. |
-| `IsAspireHostProject` | True when SDK starts with `Aspire.Sdk.Host` or `Aspire.AppHost.Sdk`, or the project references `Aspire.Hosting.AppHost`. |
+| `IsAspireHostProject` | True when the project references `Aspire.Hosting.AppHost` (Aspire 17+). The Aspire 9/13 project SDK is not detected. |
 | `IsBlazorWebAssemblyProject` | True when `SdkProjectName` is `Microsoft.NET.Sdk.BlazorWebAssembly`. |
 | `IsRazorClassLibraryProject` | True when `SdkProjectName` is `Microsoft.NET.Sdk.Razor`. |
 | `IsBlazorHostProject` | True for a web SDK project that references a Blazor WebAssembly client. |

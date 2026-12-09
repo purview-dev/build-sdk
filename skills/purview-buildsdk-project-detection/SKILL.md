@@ -71,7 +71,7 @@ classification that decides it.
 | the project's `Sdk="..."` declaration | `IsSdkProject`, `SdkProjectName` |
 | `Microsoft.NET.Sdk.Web` | `IsWebSdkProject=true` |
 | `Microsoft.NET.Sdk.Worker` | `IsWorkerSdkProject=true` |
-| SDK starts with `Aspire.Sdk.Host` or `Aspire.AppHost.Sdk`, or the project references `Aspire.Hosting.AppHost` (Aspire 17+) | `IsAspireHostProject=true` |
+| the project file references `Aspire.Hosting.AppHost` (Aspire 17+) | `IsAspireHostProject=true` |
 | `Dockerfile`, `dockerfile` or `Dockerfile.dev` in the project directory | `IsContainerProject=true` |
 | name ends with `CLI`, `Console`, `CommandLine`, `QuickStart`, `QuickStarts` | `IsCLIProject=true` |
 | `Microsoft.NET.Sdk.BlazorWebAssembly` | `IsBlazorWebAssemblyProject=true` |
@@ -79,10 +79,16 @@ classification that decides it.
 | a web SDK project whose name ends with `Bff` (case-sensitive, like `CLI`), or that sets `IsBffProject=true` | `IsBffProject=true` |
 | a web SDK project that references an `IsBlazorWebAssemblyProject` project | `IsBlazorHostProject=true` |
 
-`IsAspireHostProject` also matches Aspire 17's form: `Microsoft.NET.Sdk` plus an
-`Aspire.Hosting.AppHost` `PackageReference` in the project file. The package's own `IsAspireHost` is
-imported after this SDK, so the project file is what is read. A reference declared only in a shared
-props file is not detected; set `IsAspireHostProject=true` before the `Sdk.props` import to opt in.
+`IsAspireHostProject` is read from the project file's own text. Aspire 17 declares an AppHost as
+`Microsoft.NET.Sdk` plus an `Aspire.Hosting.AppHost` `PackageReference`, and the package's own
+`IsAspireHost` is imported after this SDK, so the reference is what is looked for. A reference declared
+only in a shared props file is not detected; set `IsAspireHostProject=true` before the `Sdk.props`
+import to opt in, and `PRASP0003` reports the disagreement at build time. The `Aspire.Sdk.Host` /
+`Aspire.AppHost.Sdk` project SDK the 9/13 line used is **not** detected: Aspire 13 is out of support, and
+`PRASP0001` names a project still on it (as `PRASP0002` names one below Aspire 17). All three are
+warnings; `DisablePurviewAspireHostValidation=true` turns the group off. A C# AppHost on Aspire 17 also
+needs the Aspire CLI at the same version, because `ASPIRE013` makes it a hard build requirement — pin it
+in `.config/dotnet-tools.json`.
 
 `IsBffProject=false` opts a `*Bff` project out. `IsBlazorHostProject` is **never** inferred into
 `IsBffProject`: a host that keeps no tokens is not a BFF, and BFF rules do not describe it.

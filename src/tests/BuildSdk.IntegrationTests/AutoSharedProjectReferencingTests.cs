@@ -26,15 +26,18 @@ sealed class AutoSharedProjectReferencingTests
 			.WithProjectFileContent(
 				$"""
 				<Project>
+					<PropertyGroup>
+						<!-- The documented opt-in: a test cannot declare a real Aspire.Hosting.AppHost
+						     package reference without restoring it, so the project says it is an
+						     AppHost before the import instead. -->
+						<IsAspireHostProject>true</IsAspireHostProject>
+					</PropertyGroup>
 					<Import Project="{SdkPaths.SdkDirectory}/Sdk.props" />
 					<PropertyGroup>
 						<NamespacePrefix>Acme</NamespacePrefix>
 						<DisableNamespacePrefixCheck>true</DisableNamespacePrefixCheck>
 						<TargetFramework>net10.0</TargetFramework>
 					</PropertyGroup>
-					<!--
-					  <Project Sdk="Aspire.Sdk.Host" />
-					-->
 				</Project>
 				"""
 			)

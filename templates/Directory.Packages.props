@@ -13,12 +13,20 @@
 		To add project-specific packages, append more PackageVersion entries below.
 	-->
 	<PropertyGroup>
-		<AspireVersion>13.6.2</AspireVersion>
+		<AspireVersion>17.0.1</AspireVersion>
 		<SourceLinkVersion>10.0.402</SourceLinkVersion>
 		<TUnitVersion>1.76.0</TUnitVersion>
 	</PropertyGroup>
 	<ItemGroup>
-		<!-- ── Aspire ────────────────────────────────────────────────────── -->
+		<!-- ── Aspire ──────────────────────────────────────────────────────
+		     Aspire 17: an AppHost is Microsoft.NET.Sdk plus an
+		     Aspire.Hosting.AppHost PackageReference. The project SDK the older
+		     line used (Aspire.AppHost.Sdk) is gone, and Aspire 13 is out of
+		     support. A C# AppHost also needs the Aspire CLI at this same
+		     version - ASPIRE013 makes it a hard build requirement - which
+		     .config/dotnet-tools.json pins. -->
+		<PackageVersion Include="Aspire.Hosting.AppHost" Version="$(AspireVersion)" />
+		<PackageVersion Include="Aspire.Hosting.Dotnet" Version="$(AspireVersion)" />
 		<PackageVersion Include="Aspire.Hosting" Version="$(AspireVersion)" />
 		<PackageVersion Include="Aspire.Hosting.Testing" Version="$(AspireVersion)" />
 		<PackageVersion Include="Aspire.Hosting.JavaScript" Version="$(AspireVersion)" />

@@ -118,15 +118,18 @@ sealed class ProjectClassificationTests
 	}
 
 	/// <summary>
-	/// The SDK reads the raw .csproj file content with a regex to detect the Sdk attribute.
-	/// For an Aspire host project that uses a bare &lt;Project&gt; (no Sdk attribute, so that
-	/// the Aspire SDK is not accidentally loaded in tests), we can detect IsAspireHostProject
-	/// by embedding the marker in a comment with two whitespace chars before &lt;Project.
-	/// The project must also explicitly import Sdk.props since bare projects don't get
-	/// Directory.Build.props auto-imported by MSBuild.
+	/// The SDK reads the raw .csproj content with a regex to detect the Sdk attribute, and a commented
+	/// Sdk attribute counts on purpose: a project that has to <c>Import</c> this SDK explicitly has no
+	/// other way to declare its type without loading that SDK.
 	/// </summary>
+	/// <remarks>
+	/// Aspire 13 is out of support, so its project SDK names mean nothing any more: the marker still
+	/// makes the project an SDK project, and no more. A commented-out legacy AppHost SDK cannot
+	/// resurrect the Aspire host defaults, and the legacy-name scan stays clear of comments so
+	/// PRASP0001 cannot fire from one either.
+	/// </remarks>
 	[Test]
-	public async Task AspireHostProject_DetectedByFileContentMarker(CancellationToken cancellationToken)
+	public async Task LegacyAspireSdkMarker_ClassifiesOnlyAnSdkProject(CancellationToken cancellationToken)
 	{
 		var content = $"""
 			<Project>
@@ -137,7 +140,7 @@ sealed class ProjectClassificationTests
 					<TargetFramework>net10.0</TargetFramework>
 				</PropertyGroup>
 				<!--
-				  <Project Sdk="Aspire.Sdk.Host" />
+				  <Project Sdk="Aspire.AppHost.Sdk/13.6.5" />
 				-->
 			</Project>
 			""";
@@ -147,7 +150,16 @@ sealed class ProjectClassificationTests
 			content,
 			cancellationToken: cancellationToken
 		);
-		await Assert.That(await h.GetPropertyAsync("IsAspireHostProject", cancellationToken)).IsEqualTo("true");
+		var props = await h.GetPropertiesAsync(
+			cancellationToken,
+			"IsSdkProject",
+			"IsAspireHostProject",
+			"_PurviewProjectUsesLegacyAspireSdk"
+		);
+
+		await Assert.That(props["IsSdkProject"]).IsEqualTo("true");
+		await Assert.That(props["IsAspireHostProject"]).IsEqualTo("false");
+		await Assert.That(props["_PurviewProjectUsesLegacyAspireSdk"]).IsEmpty();
 	}
 
 	/// <summary>

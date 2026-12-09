@@ -21,7 +21,7 @@ wiki.
 | `IsSdkProject` | An `Sdk` value is parsed from the `<Project>`/`<Import>` element. |
 | `IsWebSdkProject` | `SdkProjectName` is `Microsoft.NET.Sdk.Web`. |
 | `IsWorkerSdkProject` | `SdkProjectName` is `Microsoft.NET.Sdk.Worker`. |
-| `IsAspireHostProject` | `SdkProjectName` starts with `Aspire.Sdk.Host` or `Aspire.AppHost.Sdk`, or the project file references `Aspire.Hosting.AppHost` (Aspire 17+). |
+| `IsAspireHostProject` | The project file references `Aspire.Hosting.AppHost` (Aspire 17+). |
 | `IsCLIProject` | Project name ends with `CLI`, `Console`, `CommandLine`, `QuickStart`, or `QuickStarts`. |
 | `IsBlazorWebAssemblyProject` | `SdkProjectName` is `Microsoft.NET.Sdk.BlazorWebAssembly`. |
 | `IsRazorClassLibraryProject` | `SdkProjectName` is `Microsoft.NET.Sdk.Razor`. |
@@ -31,11 +31,14 @@ wiki.
 | `IsPackable` | `<IsPackable>true</IsPackable>` is declared in the project file. |
 | `IsWebProject` | Marker used in SDK web-project behaviour. |
 
-`IsAspireHostProject` also recognises Aspire 17's form: `Microsoft.NET.Sdk` plus an
-`Aspire.Hosting.AppHost` `PackageReference`. The reference is read from the project file, because this
-SDK is imported from `Directory.Build.props` and NuGet package props are imported after that file. A
-reference declared only in a shared props file is not detected; set `IsAspireHostProject=true` in
-`Directory.Build.props` before the SDK import to opt in.
+`IsAspireHostProject` is detected from the project file's own text: Aspire 17 declares an AppHost as
+`Microsoft.NET.Sdk` plus an `Aspire.Hosting.AppHost` `PackageReference`, and the package's own
+`IsAspireHost` is imported after this SDK (NuGet package props follow `Directory.Build.props`), so the
+reference is read instead. A reference declared only in a shared props file is not detected; set
+`IsAspireHostProject=true` before the `Sdk.props` import to opt in, and `PRASP0003` reports the
+disagreement at build time. The `Aspire.Sdk.Host` / `Aspire.AppHost.Sdk` project SDK the 9/13 line used
+is no longer detected at all — Aspire 13 is out of support, and `PRASP0001` reports a project still on
+it. See [Aspire AppHosts](../Configuration-Reference.md#aspire-apphosts).
 
 `TestingType` is the detected test category suffix from the project name (for example `Unit`,
 `Integration`, `E2E`); `TargetProjectName` is the inferred non-test project name that a test project
@@ -121,6 +124,12 @@ The SDK ships the following full `TestType` set:
 - `CA1515` suppressed (nested settings classes on internal commands).
 
 ### Aspire host projects
+
+An AppHost is `Microsoft.NET.Sdk` plus an `Aspire.Hosting.AppHost` package reference, which is the form
+Aspire 17 introduced. The `Aspire.Sdk.Host` / `Aspire.AppHost.Sdk` project SDK the 9/13 line used is not
+detected, because Aspire 13 is out of support: `PRASP0001` reports a project still on it, `PRASP0002` an
+AppHost below `17.0.0`, and `PRASP0003` one the `Sdk.props` scan could not see. All three are warnings;
+`DisablePurviewAspireHostValidation=true` turns them off.
 
 - `OutputType=Exe` (when not a test/shared-testing project), `CA1515` suppressed.
 
