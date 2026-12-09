@@ -34,8 +34,8 @@ change the repository. Keep the `Justfile` consistent with that:
 | Recipe | Command | Runs | Changes the repository |
 | -- | -- | -- | -- |
 | `skills-add <owner/repo[#ref]>` | `add` | `skills add <source> --skill "*"` | yes |
-| `skills-install` | `install` | `skills experimental_install` — restore `skills-lock.json` | yes |
-| `skills-update` | `update`, then `fix` | `skills add <source> --skill "*"` once per lockfile source | yes |
+| `skills-install` | `install` | `skills add <source> --skill "*"` once per lockfile source — re-install from source | yes |
+| `skills-update` | `update`, then `fix` | the same re-add, then `skills-fix` | yes |
 | `skills-check` | `check` | nothing | no |
 | `skills-fix` | `fix` | nothing; removes links itself | yes |
 
@@ -85,6 +85,10 @@ environment variable. The full table is in `purview-buildsdk-skill-installation`
 - **Keep `*args` last** so a caller can pass options.
 - `fix` after `update` does nothing unless agents are selected, so it is safe in the recipe either way.
 - `skills-install` with no lockfile fails with `PRSKL0007`: add a source first with `skills-add`.
+- A source that resolves into an agent directory, or above the repository, is skipped as `PRSKL0020`:
+  the CLI would read a skill from the directory it writes that skill to, nesting the install
+  (`.agents/skills/<skill>/<project>/.agents/skills/<skill>`). Keep nothing installed under
+  `.agents/skills/`.
 - `skills.mts` must stay erasable TypeScript — no `enum`, `namespace` or parameter properties — or
   Node's type stripper cannot produce `skills.mjs` from it.
 

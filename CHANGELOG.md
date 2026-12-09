@@ -13,6 +13,28 @@ is used only while the version is a pre-release (`-alpha`, `-beta`, `-rc`).
 This file was reconstructed from the conventional-commit history at 1.0.7, so entries before that
 release summarise what the commits recorded rather than what was written at the time.
 
+## [2.3.0] - 2026-12-09
+
+### Changed (breaking)
+
+- **`just skills-install` re-installs the skills `skills-lock.json` records, from their sources.**
+  It used to run the CLI's restore (`skills experimental_install`), which reinstalls only the skills
+  the lockfile already lists, so a skill a source had *gained* never appeared. `install` now re-adds
+  each unique lockfile source at its latest with `--skill "*"` — the same re-add `update` runs — and
+  `update` is that re-add followed by `fix`.
+- **The skills CLI is no longer pinned.** `Package` and `--package` default to `skills` instead of
+  `skills@1`, so the newest CLI runs. Set `Package` to a version to hold the CLI where it is.
+
+### Added
+
+- **`PRSKL0020`.** A path-like source that resolves into an agent skill directory, or that contains
+  the repository root, is named and skipped rather than installed. The CLI derives everything from
+  its working directory and writes each skill to `<root>/<agent directory>/<skill>`, so such a source
+  makes it read a skill from the directory it writes that skill to — the install path combined with
+  the install root twice: `.agents/skills/<skill>/<project>/.agents/skills/<skill>`. Nothing
+  installed under `.agents/skills/` can trigger it, and a sibling repository's folder still installs
+  normally.
+
 ## [2.2.2] - 2026-12-04
 
 ### Added

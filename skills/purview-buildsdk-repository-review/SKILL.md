@@ -113,7 +113,7 @@ Only relevant when the repository has a `skills-lock.json` or an agent skills di
   `package.json` `skills:*` entries) are an incremental opportunity: the `skills-*` recipes wrap the
   same standard CLI, from the repository root. See `purview-buildsdk-justfile`.
 - **A fresh clone**: a committed `skills-lock.json` with no agent skills directory beside it means the
-  skills were never restored — `just skills-install` (`skills experimental_install`) restores them.
+  skills were never restored — `just skills-install` re-installs them from the sources it records.
 - **Layout**: if `Skills.Agents` is set in `.config/purview-build-sdk.json`, run `just skills-check`
   and quote any `PRSKL0015`. If it is not set, every agent directory is legitimate — that is
   acceptable variance, not a finding.
