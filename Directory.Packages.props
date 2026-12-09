@@ -1,7 +1,22 @@
 <Project>
 	<PropertyGroup>
 		<TUnitVersion>1.83.0</TUnitVersion>
-		<MicrosoftRoslynVersion>5.9.0</MicrosoftRoslynVersion>
+		<!--
+			The Roslyn the analyzers, the code fixes and their tests are built against, for all four
+			Microsoft.CodeAnalysis packages at once.
+
+			It tracks the compiler in the SDK this repository builds with: the .NET 11 SDK ships Roslyn
+			5.1200, and the .NET 10 SDK ships 5.900. Everything here is compiled by that compiler and the
+			packed analyzers are loaded by it, so the pin follows the host rather than lagging it.
+
+			Pinning lower - 5.9, or the 4.x a much older host would need - buys loadability on a compiler
+			this repository does not support, at the cost of the newer API surface, and the analyzer tests
+			would compile their fixtures with an older C# than the SDK ships. A consumer on a compiler
+			older than the floor sees CS9057 ("analyzer references version X of the compiler, newer than
+			Y"), which is the honest answer for a host outside it. Raise this in step with the SDK band
+			the repository moves to.
+		-->
+		<MicrosoftRoslynVersion>5.12.0</MicrosoftRoslynVersion>
 	</PropertyGroup>
 	<ItemGroup>
 		<!-- SourceLink is auto-added by the SDK to IsPackable projects -->

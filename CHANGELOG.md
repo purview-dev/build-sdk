@@ -13,6 +13,18 @@ is used only while the version is a pre-release (`-alpha`, `-beta`, `-rc`).
 This file was reconstructed from the conventional-commit history at 1.0.7, so entries before that
 release summarise what the commits recorded rather than what was written at the time.
 
+## [2.4.0] - 2026-12-09
+
+### Changed
+
+- **The Roslyn packages move to 5.12.0, the .NET 11 SDK's line.** `Microsoft.CodeAnalysis.CSharp`,
+  `.CSharp.Workspaces`, `.Features` and `.Analyzers` are pinned from one property, and 5.12 is what the
+  compiler that builds this repository and loads the packed analyzers reports (Roslyn 5.1200; the .NET 10
+  SDK ships 5.900). The analyzers can use the newer API surface, and the analyzer tests compile their
+  fixtures with the C# the SDK actually ships rather than an older one. A consumer building on a compiler
+  older than the SDK floor - ".NET SDK 11.0 or later" - sees `CS9057` from the analyzers, which is the
+  accurate signal for a host outside it.
+
 ## [2.3.0] - 2026-12-09
 
 ### Changed (breaking)
